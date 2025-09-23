@@ -1,0 +1,259 @@
+{% extends 'home.html' %}
+{% block title %}{% endblock %}
+{% block content1 %}
+{% endblock %}
+{% block content %}
+<form method="get" id="filterForm" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+  <!-- Société -->
+  <div class="dropdown-wrapper">
+    <select id="societeSelect" name="societe" onchange="submitForm()">
+      <option value="">Sociétés</option>
+      {% for nom in societes %}
+        <option value="{{ nom }}" {% if nom == selected_societe %}selected{% endif %}>{{ nom }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <!-- Personnel -->
+  
+ <div class="dropdown-wrapper">
+  <input list="personnelList" id="personnelInput" name="personnel"
+         placeholder="Demandeur"
+         value="{{ selected_personnel }}"
+         onchange="submitForm()" style="width: 200px;">
+  <datalist id="personnelList">
+    {% for nom in personnel %}
+      <option value="{{ nom }}">
+    {% endfor %}
+  </datalist>
+</div>
+<style>
+  .icon-menu {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  pointer-events: none; /* pour ne pas bloquer les clics */
+  color: #555;
+  font-size: 16px;
+}
+
+
+
+
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const input = document.getElementById("personnelInput");
+  const suggestionBox = document.getElementById("personnelSuggestions");
+
+  input.addEventListener("input", function() {
+    const query = this.value;
+    if (query.length > 0) {
+      fetch("/jobMatching/?autocomplete=personnel&q=" + encodeURIComponent(query))
+        .then(response => response.json())
+        .then(data => {
+          console.log("Suggestions reçues :", data);  
+
+          suggestionBox.innerHTML = '';
+          data.results.forEach(nom => {
+            const li = document.createElement("li");
+            li.textContent = nom;
+            li.onclick = () => {
+              input.value = nom;
+              suggestionBox.innerHTML = '';
+            };
+            suggestionBox.appendChild(li);
+          });
+        });
+    } else {
+      suggestionBox.innerHTML = '';
+    }
+  });
+
+  document.addEventListener("click", function(event) {
+    if (!suggestionBox.contains(event.target) && event.target !== input) {
+      suggestionBox.innerHTML = '';
+    }
+  });
+});
+</script>
+
+  <!-- Titre du poste -->
+  <div class="dropdown-wrapper">
+    <input type="text" name="titre_poste" id="titreInput"
+           placeholder="Titre du poste"
+           value="{{ selected_titre_poste }}" onchange="submitForm()">
+  </div>
+</form>
+
+<!-- Formulaire POST -->
+<script>
+  // Lorsque la page est prête
+  document.addEventListener('DOMContentLoaded', function () {
+    // Référence des champs du formulaire GET
+    const societeSelect = document.getElementById('societeSelect');
+    const personnelInput = document.getElementById('personnelInput');
+    const titreInput = document.getElementById('titreInput');
+    // Référence des champs cachés dans le formulaire POST
+    const hiddenSociete = document.querySelector('form[method="post"] input[name="societe"]');
+    const hiddenPersonnel = document.querySelector('form[method="post"] input[name="personnel"]');
+    const hiddenTitre = document.querySelector('form[method="post"] input[name="titre_poste"]');
+    // Fonction de mise à jour des champs cachés
+    function updateHiddenFields() {
+      hiddenSociete.value = societeSelect.value;
+      hiddenPersonnel.value = personnelInput.value;
+      hiddenTitre.value = titreInput.value;
+    }
+    // Avant la soumission du formulaire POST
+    const postForm = document.querySelector('form[method="post"]');
+    postForm.addEventListener('submit', function () {
+      updateHiddenFields(); // met à jour les champs cachés avec les valeurs actuelles
+    });
+  });
+</script>
+<style>
+  .dropdown-wrapper {
+    width: 200px;
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  .dropdown-wrapper input {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .dropdown-wrapper input:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.5);
+  }
+</style>
+<style>
+  .dropdown-wrapper {
+    width: 200px;
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  .dropdown-wrapper label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    color: #333;
+  }
+  .dropdown-wrapper select {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    cursor: pointer;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .dropdown-wrapper select:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.5);
+  }
+</style>
+<!-- Formulaire de job matching -->
+<form method="post" action="/jobMatching/">
+  {% csrf_token %}
+  <!-- Champs cachés pour transmettre societe/personnel/titre_poste -->
+  <input type="hidden" name="societe" value="{{ selected_societe }}">
+  <input type="hidden" name="personnel" value="{{ selected_personnel }}">
+  <input type="hidden" name="titre_poste" value="{{ selected_titre_poste }}">
+  <div class="form-group mt-3">
+      <textarea class="form-control" name="description" id="description" rows="5" placeholder="Description " required> {{ selected_description }}</textarea>
+  </div>
+  <button type="submit" class="btn btn-outline-info mt-3">Search</button>
+</form>
+<!-- Résultats triés -->
+{% if top_cv %}
+  <table class="table table-striped mt-3">
+    <thead>
+  <tr>
+    <th>Nom du fichier</th>
+    <th>Similarité</th>
+    <th>État</th> <!-- ajout manquant ici -->
+    <th>Télécharger</th>
+  </tr>
+</thead>
+<tbody>
+  {% for cv in top_cv %}
+    <tr>
+      <td>{{ cv.filename }}</td>
+      <td>{{ cv.similarite }}%
+</td>
+      <td>
+  <select class="form-select form-select-sm"
+          onchange="updateEtat('{{ cv.cv_id }}', this.value)">
+    <option value="" {% if cv.etat == '' %}selected{% endif %}></option>
+    <option value="en attente" {% if cv.etat == 'en attente' %}selected{% endif %}>à convoquer </option>
+  <!--  <option value="à écarter" {% if cv.etat == 'à écarter' %}selected{% endif %}>À écarter</option>--> </select>
+</td>
+
+      <td>
+        <a href="{% url 'download_cv' cv.filename %}" class="btn btn-sm btn-primary">Télécharger</a>
+      </td>
+    </tr>
+  {% endfor %}
+</tbody>
+  </table>
+{% endif %}
+<script>
+function updateEtat(cvId, newEtat) {
+    fetch(window.location.href, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify({
+            cv_id: cvId,
+            etat: newEtat
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === "ok") {
+            console.log(data.message);
+        } else {
+            alert("Erreur : " + data.message);
+        }
+    })
+    .catch(error => {
+        console.error("Erreur réseau :", error);
+    });
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+
+{% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+{% endblock %}   

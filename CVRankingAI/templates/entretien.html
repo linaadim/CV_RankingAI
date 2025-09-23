@@ -1,0 +1,406 @@
+{% extends "home.html" %}
+{% block content1 %}
+{% endblock %}
+{% block content %}
+<form method="get" id="filterForm" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+  <div class="dropdown-wrapper">
+    <select id="societeSelect" name="societe" onchange="submitForm()">
+      <option value="">Sociétés</option>
+      {% for nom in societes %}
+        <option value="{{ nom }}" {% if nom == selected_societe %}selected{% endif %}>{{ nom }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+   <!-- Personnel -->
+ <div class="dropdown-wrapper">
+  <input list="personnelList" id="personnelInput" name="personnel"
+         placeholder="Demandeur"
+         value="{{ selected_personnel }}"
+         onchange="submitForm()" style="width: 200px;">
+  <datalist id="personnelList">
+    {% for nom in personnel %}
+      <option value="{{ nom }}">
+    {% endfor %}
+  </datalist>
+</div>
+ <div class="dropdown-wrapper">
+  <input list="titreList" id="titreInput" name="titre"
+         placeholder="titre de poste"
+         value="{{ selected_titre }}"
+         onchange="submitForm()" style="width: 200px;">
+<datalist id="titreList">
+  {% for titre in titres %}
+    <option value="{{ titre }}">
+  {% endfor %}
+</datalist>
+</div>
+
+  <div class="dropdown-wrapper">
+    <input type="date" id="dateInput" name="date" value="{{ selected_date }}" onchange="submitForm()">
+  </div>
+</form>
+
+<!-- Suggestions CSS -->
+<style>
+
+  .suggestions-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: 200px;
+    overflow-y: auto;
+    background-color: #000;
+    color: white;
+    border: 1px solid #444;
+    z-index: 9999;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .suggestions-list li {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #333;
+  }
+  .suggestions-list li:hover {
+    background-color: #222;
+  }
+
+  .dropdown-wrapper {
+    width: 200px;
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .dropdown-wrapper input,
+  .dropdown-wrapper select {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .dropdown-wrapper input:focus,
+  .dropdown-wrapper select:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.5);
+  }
+</style>
+
+<!-- Suggestions scripts -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const input = document.getElementById("personnelInput");
+  const suggestionBox = document.getElementById("personnelSuggestions");
+
+  input.addEventListener("input", function() {
+    const query = this.value;
+    if (query.length > 0) {
+      fetch("/entretiens_view/?autocomplete=personnel&q=" + encodeURIComponent(query))
+        .then(response => response.json())
+        .then(data => {
+          suggestionBox.innerHTML = '';
+          data.results.forEach(nom => {
+            const li = document.createElement("li");
+            li.textContent = nom;
+            li.onclick = () => {
+              input.value = nom;
+              suggestionBox.innerHTML = '';
+            };
+            suggestionBox.appendChild(li);
+          });
+        });
+    } else {
+      suggestionBox.innerHTML = '';
+    }
+  });
+
+  document.addEventListener("click", function(event) {
+    if (!suggestionBox.contains(event.target) && event.target !== input) {
+      suggestionBox.innerHTML = '';
+    }
+  });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const titreInput = document.getElementById("titreInput");
+  const titreSuggestions = document.getElementById("titreSuggestions");
+
+  titreInput.addEventListener("input", function () {
+    const query = this.value;
+    if (query.length > 0) {
+      fetch("/match_by_poste/?autocomplete=titre&q=" + encodeURIComponent(query))
+        .then(response => response.json())
+        .then(data => {
+          titreSuggestions.innerHTML = '';
+          data.results.forEach(titre => {
+            const li = document.createElement("li");
+            li.textContent = titre;
+            li.onclick = () => {
+              titreInput.value = titre;
+              titreSuggestions.innerHTML = '';
+            };
+            titreSuggestions.appendChild(li);
+          });
+        });
+    } else {
+      titreSuggestions.innerHTML = '';
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!titreSuggestions.contains(event.target) && event.target !== titreInput) {
+      titreSuggestions.innerHTML = '';
+    }
+  });
+});
+</script>
+
+<script>
+  function submitForm() {
+    document.getElementById('filterForm').submit();
+  }
+</script>
+
+<!-- JS dynamique pour afficher extra-fields -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.etat').forEach(select => {
+    select.addEventListener('change', function () {
+      const row = this.closest('tr');
+      const extraFields = row.querySelector('.extra-fields');
+      if (this.value === 'retenu') {
+        extraFields.style.display = 'block';
+      } else {
+        extraFields.style.display = 'none';
+      }
+    });
+  });
+});
+</script>
+
+<!-- Tableau -->
+{% for titre, entretiens in entretiens_groupes.items %}
+  <div class="card my-4">
+    <div class="card-header"><strong>{{ titre }}</strong></div>
+    <div class="card-body">
+      <div style="overflow-x: auto; width: 100%;">
+
+      <table class="table table-bordered">
+        <thead>
+          <tr>
+            <th>CV</th>           
+            <th>Entetien RH</th>
+            <th>Date RH</th>
+<th>Heure RH</th>
+<th>Entretien technique</th>
+<th>Date tech</th>
+<th>Heure tech</th>
+<th>Entretien manager</th>
+<th>Date manager</th>
+<th>Heure manager</th>
+            <th>État</th>
+            <th>Société</th>
+            <th>Commentaire</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entretien in entretiens %}
+            <tr data-cv-id="{{ entretien.cv_id }}">
+              <td>{{ entretien.cv_id }}</td>
+                            <td>{{ entretien.personnel }}</td>
+
+              <td>{{ entretien.date_entretien }}</td>
+<td>{{ entretien.heure_entretien }}</td>
+<td>{{ entretien.entretien_tech }}</td>
+<td>{{ entretien.date_entretien_tech }}</td>
+<td>{{ entretien.heure_entretien_tech }}</td>
+<td>{{ entretien.entretien_manager }}</td>
+<td>{{ entretien.date_entretien_manager }}</td>
+<td>{{ entretien.heure_entretien_manager }}</td>
+
+             
+             <td>  <select onchange="updateEntretien('{{ entretien.cv_id }}')" class="form-select form-select-sm etat">
+                  <option value="à retenir" {% if entretien.etat == "à retenir" %}selected{% endif %}>À retenir</option>
+                  <option value="retenu" {% if entretien.etat == "retenu" %}selected{% endif %}>Accepté</option>
+                  <option value="rejeté" {% if entretien.etat == "rejeté" %}selected{% endif %}>Écarté</option>
+                </select>
+                <div class="extra-fields mt-2" {% if entretien.etat != 'retenu' %}style="display: none;"{% endif %}>
+                  <label for="id_du_champ">Date demande recrutement</label>
+
+                <input type="date" class="form-control form-control-sm info1 mt-1" placeholder="Date 1" value="{{ entretien.info1|date:'Y-m-d' }}">
+                    <label for="id_du_champ">Date acceptation de l'offre 
+            
+                    </label>
+
+  <input type="date" class="form-control form-control-sm info2 mt-1" placeholder="Date 2" value="{{ entretien.info2|date:'Y-m-d' }}">
+</div>
+
+              </td>
+
+              <td>{{ entretien.societe }}</td>
+
+
+            <td>
+  <input type="text" class="form-control form-control-sm commentaire" 
+         value="{{ entretien.commentaire|default:'' }}" 
+         onchange="updateCommentaire('{{ entretien.cv_id }}', '{{ entretien.societe }}', '{{ entretien.personnel }}', '{{ titre }}', this.value)">
+</td>
+
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>    </div>
+
+  </div>
+{% endfor %}
+
+<!-- Fonction update -->
+<script>
+function updateEntretien(cv_id) {
+  const row = document.querySelector(`tr[data-cv-id='${cv_id}']`);
+  const etat = row.querySelector('.etat').value;
+  const societe = row.querySelector('td:nth-child(12)').innerText.trim();
+  const personnel = row.querySelector('td:nth-child(2)').innerText.trim();
+  const commentaire = row.querySelector('.commentaire')?.value || '';
+
+
+  const extraFields = row.querySelector('.extra-fields');
+  const info1El = extraFields.querySelector('.info1');
+  const info2El = extraFields.querySelector('.info2');
+  const info1 = info1El ? info1El.value : "";
+  const info2 = info2El ? info2El.value : "";
+  if (etat === 'retenu' && (!info1 && !info2)) {
+  console.log("Dates manquantes pour état retenu – mise à jour reportée.");
+  return;
+}
+
+
+  fetch('/update_entretien/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      cv_id,
+      etat,
+      societe,
+      personnel,
+      commentaire,
+      info1,
+      info2
+    })
+  }).then(res => {
+    if (!res.ok) {
+      alert("Erreur lors de la mise à jour.");
+    }
+  });
+  console.log({ cv_id, etat, societe, personnel, commentaire, info1, info2 });
+
+}
+    renderGraph("graph1b", '{{ graph1b|escapejs }}');
+
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.etat').forEach(select => {
+    select.addEventListener('change', function () {
+      const row = this.closest('tr');
+      const extraFields = row.querySelector('.extra-fields');
+      const cv_id = row.dataset.cvId;
+
+      if (this.value === 'retenu') {
+        extraFields.style.display = 'block';
+
+        // Dès que l'utilisateur entre une date → mise à jour automatique
+        const info1Input = extraFields.querySelector('.info1');
+        const info2Input = extraFields.querySelector('.info2');
+
+        const triggerUpdate = () => updateEntretien(cv_id);
+
+        info1Input.addEventListener('change', triggerUpdate);
+        info2Input.addEventListener('change', triggerUpdate);
+
+      } else {
+        extraFields.style.display = 'none';
+        updateEntretien(cv_id); // enregistrer quand on passe à un autre état
+      }
+    });
+  });
+});
+</script>
+
+    <style>
+        td, th {
+    white-space: nowrap;
+}
+table {
+    table-layout: auto; /* ou 'fixed' si tu veux forcer toutes les colonnes à avoir la même largeur */
+}
+td textarea, td select {
+    min-width: 100px;
+    font-size: 12px;
+}
+
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 50px;
+    }
+
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: center;
+    }
+
+    select, textarea, input[type="date"] {
+        width: 100%;
+        padding: 4px;
+        border: 1px solid #aaa;
+        border-radius: 5px;
+        background-color: #fdfdfd;
+        font-size: 14px;
+    }
+
+    select:focus, textarea:focus, input[type="date"]:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    button {
+        padding: 6px 10px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #0056b3;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+</style>
+
+{% endblock %}

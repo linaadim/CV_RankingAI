@@ -1,0 +1,166 @@
+{% extends "home.html" %}
+{% block content %}
+<div class="container mt-4">
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Division/DPT</th>
+        <th>Date démarrage</th>
+        <th>Durée P1</th>
+        <th>P1</th>
+        <th>Statut P1</th>
+        <th>P2</th>
+        <th>Statut P2</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cv in cvs %}
+      <tr data-id="{{ cv.cv_id }}">
+        <td>{{ cv.nom }}</td>
+        <td>{{ cv.division_dpt }}</td>
+        <td><input type="date" class="form-control date-demarrage" value="{{ cv.date_demarage|date:'Y-m-d' }}"></td>
+        <td>
+          <select class="form-control duree-p1">
+  <option value="45" {% if cv.duree_p1 == 45 %}selected{% endif %}>45</option>
+  <option value="90" {% if cv.duree_p1 == 90 %}selected{% endif %}>90</option>
+          </select>
+        </td>
+        <td><input type="text" class="form-control p1-date" readonly value="{{ cv.p1|date:'Y-m-d' }}"></td>
+        <td>
+         <select class="form-control statut-p1">
+  <option value="à confirmer" {% if cv.statut_p1 == "à confirmer" %}selected{% endif %}>à confirmer</option>
+  <option value="à résilier" {% if cv.statut_p1 == "à résilier" %}selected{% endif %}>à résilier</option>
+  <option value="à renouveler" {% if cv.statut_p1 == "à renouveler" %}selected{% endif %}>à renouveler</option>
+</select>
+        </td>
+<td>
+
+  <input type="text" class="form-control p2-date"
+         readonly
+         value="{{ cv.p2|date:'Y-m-d' }}"style="{% if cv.statut_p1 == 'à renouveler' %}display:block;{% else %}display:none;{% endif %}">
+</td>
+<td>
+  <select class="form-control statut-p2"style="{% if cv.statut_p1 == 'à renouveler' %}display:block;{% else %}display:none;{% endif %}">
+    <option value="à confirmer" {% if cv.statut_p2 == "à confirmer" %}selected{% endif %}>à confirmer</option>
+    <option value="à résilier" {% if cv.statut_p2 == "à résilier" %}selected{% endif %}>à résilier</option>
+  </select>
+</td>
+
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+function envoyerDonnees(row) {
+  const cvId = row.dataset.id;
+  const dateDemarrage = row.querySelector(".date-demarrage").value;
+  const dureeP1 = row.querySelector(".duree-p1").value;
+  const statutP1 = row.querySelector(".statut-p1").value;
+  const statutP2 = row.querySelector(".statut-p2")?.value;
+
+  if (!dateDemarrage || !dureeP1 || !statutP1) return;
+
+  const p1 = new Date(dateDemarrage);
+  p1.setDate(p1.getDate() + parseInt(dureeP1));
+  const p1Str = p1.toISOString().slice(0, 10);
+
+  const data = {
+    cv_id: cvId,
+    date_demarage: dateDemarrage,
+    duree_p1: dureeP1,
+    statut_p1: statutP1,
+  };
+
+  if (statutP1 === "à renouveler") {
+  const p1Date = new Date(dateDemarrage);
+  p1Date.setDate(p1Date.getDate() + parseInt(dureeP1));
+  const p2Date = new Date(p1Date);
+  p2Date.setDate(p2Date.getDate() + parseInt(dureeP1));
+
+  data.p2 = p2Date.toISOString().slice(0, 10);
+  data.statut_p2 = statutP2 || "accepté"; // défaut
+}
+
+console.log("Données envoyées:", data);
+
+  fetch("", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": "{{ csrf_token }}"
+    },
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(response => {
+  if (response.status === "success") {
+    // Mettre à jour affichage P1 et P2
+    const duree = parseInt(dureeP1);
+    const date = new Date(dateDemarrage);
+
+    const p1 = new Date(date);
+    p1.setDate(p1.getDate() + duree);
+    row.querySelector(".p1-date").value = p1.toISOString().slice(0, 10);
+
+    if (statutP1 === "à renouveler") {
+      const p2 = new Date(p1);
+      p2.setDate(p2.getDate() + duree);
+      row.querySelector(".p2-date").value = p2.toISOString().slice(0, 10);
+    } else {
+      row.querySelector(".p2-date").value = "";
+    }
+  } else {
+    console.error("Erreur:", response.message);
+  }
+});
+;
+}
+
+// Mettre à jour P1 et envoyer dès que tous les champs sont remplis
+document.querySelectorAll("tr[data-id]").forEach(row => {
+  const dateInput = row.querySelector(".date-demarrage");
+  const dureeSelect = row.querySelector(".duree-p1");
+  const statutP1Select = row.querySelector(".statut-p1");
+
+  function updateP1() {
+    const date = dateInput.value;
+    const duree = dureeSelect.value;
+    if (date && duree) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + parseInt(duree));
+      const p1Str = d.toISOString().slice(0, 10);
+      row.querySelector(".p1-date").value = p1Str;
+
+      const statutP1 = statutP1Select.value;
+      const p2Input = row.querySelector(".p2-date");
+      const statutP2Select = row.querySelector(".statut-p2");
+
+      if (statutP1 === "à renouveler") {
+  p2Input.style.display = "block";
+  statutP2Select.style.display = "block";
+
+  const p1Date = new Date(row.querySelector(".p1-date").value);
+  p1Date.setDate(p1Date.getDate() + parseInt(duree));
+  p2Input.value = p1Date.toISOString().slice(0, 10);
+} else {
+  p2Input.style.display = "none";
+  statutP2Select.style.display = "none";
+  p2Input.value = "";
+}
+
+
+
+      envoyerDonnees(row);
+    }
+  }
+
+  [dateInput, dureeSelect, statutP1Select, row.querySelector(".statut-p2")].forEach(el => {
+    el.addEventListener("change", updateP1);
+  });
+});
+</script>
+
+{% endblock %}

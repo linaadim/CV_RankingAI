@@ -1,0 +1,105 @@
+{% extends 'home.html' %}
+{% block title %}{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Liste des CVs</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f8ff;
+            padding: 20px;
+        }
+        h1 {
+            color: #007bff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #007bff;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* Style pour le bouton Synchroniser */
+        .sync-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+        .sync-button:hover {
+            background-color: #218838;
+            transform: scale(1.05);
+        }
+        .sync-button:active {
+            background-color: #1e7e34;
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+
+    <button class="sync-button" onclick="window.location.reload();">Synchroniser</button>
+
+    <h1>Liste des CVs {% if category %} - {{ category }} {% endif %}</h1>
+
+    {% if cvs %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom du fichier</th>
+                    <th>Email Candidat</th>
+                    <th>Téléphone</th>
+                    <th>Nom</th>
+                    <th>Email Reçu Par</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cv in cvs %}
+                    <tr>
+                        <td>{{ cv.filename }}</td>
+                        <td>{{ cv.email_candidat }}</td>
+                        <td>{{ cv.Téléphone|default:"Non renseigné" }}</td>
+                        <td>{{ cv.Nom|default:"Inconnu" }}</td>
+                        <td>{{ cv.email_recu_par }}</td>
+                        <td>{{ cv.date }}</td>
+                        <td><a href="{% url 'download_cv' cv.filename %}">Télécharger</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Aucun CV disponible pour cette catégorie.</p>
+    {% endif %}
+    
+</body>
+</html>
+{% endblock %}

@@ -1,0 +1,362 @@
+{% extends "home.html" %}
+{% block content1 %}
+{% endblock %}
+{% block content %}
+{% csrf_token %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<form method="get" id="filterForm" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+  <div class="dropdown-wrapper">
+    <select id="societeSelect" name="societe" onchange="submitForm()">
+      <option value="">Sociétés</option>
+      {% for nom in societes %}
+        <option value="{{ nom }}" {% if nom == selected_societe %}selected{% endif %}>{{ nom }}</option>
+      {% endfor %}
+    </select>
+  </div>
+   <!-- Personnel -->
+ <div class="dropdown-wrapper">
+  <input list="personnelList" id="personnelInput" name="personnel"
+         placeholder="Demandeur"
+         value="{{ selected_personnel }}"
+         onchange="submitForm()" style="width: 200px;">
+  <datalist id="personnelList">
+    {% for nom in personnel %}
+      <option value="{{ nom }}">
+    {% endfor %}
+  </datalist>
+</div>
+ <div class="dropdown-wrapper">
+  <input list="titreList" id="titreInput" name="titre"
+         placeholder="titre de poste"
+         value="{{ selected_titre }}"
+         onchange="submitForm()" style="width: 200px;">
+<datalist id="titreList">
+  {% for titre in titres %}
+    <option value="{{ titre }}">
+  {% endfor %}
+</datalist>
+</div>
+
+
+
+
+  <div class="dropdown-wrapper">
+  <input type="date" id="dateInput" name="date" value="{{ selected_date }}" onchange="submitForm()">
+</div>
+</form>
+<script>
+  function submitForm() {
+    document.getElementById('filterForm').submit();
+  }
+</script>
+<script>
+  // Lorsque la page est prête
+  document.addEventListener('DOMContentLoaded', function () {
+    // Référence des champs du formulaire GET
+    const societeSelect = document.getElementById('societeSelect');
+    const personnelInput = document.getElementById('personnelInput');
+    const titreInput = document.getElementById('titreInput');
+    // Référence des champs cachés dans le formulaire POST
+    const hiddenSociete = document.querySelector('form[method="post"] input[name="societe"]');
+    const hiddenPersonnel = document.querySelector('form[method="post"] input[name="personnel"]');
+    const hiddenTitre = document.querySelector('form[method="post"] input[name="titre_poste"]');
+    // Fonction de mise à jour des champs cachés
+    function updateHiddenFields() {
+      hiddenSociete.value = societeSelect.value;
+      hiddenPersonnel.value = personnelInput.value;
+      hiddenTitre.value = titreInput.value;
+    }
+    // Avant la soumission du formulaire POST
+    const postForm = document.querySelector('form[method="post"]');
+    postForm.addEventListener('submit', function () {
+      updateHiddenFields(); // met à jour les champs cachés avec les valeurs actuelles
+    });
+  });
+</script>
+<style>
+  .dropdown-wrapper {
+    width: 200px;
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  .dropdown-wrapper input {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .dropdown-wrapper input:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.5);
+  }
+</style>
+<style>
+  .dropdown-wrapper {
+    width: 200px;
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  .dropdown-wrapper label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    color: #333;
+  }
+  .dropdown-wrapper select {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    cursor: pointer;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .dropdown-wrapper select:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.5);
+  }
+</style>
+{% for titre_poste, cvs in cvs_groupes.items %}
+  <div class="poste-cadre">
+    <h2>{{ titre_poste }}</h2>
+    <table class="table table-striped mt-3">
+      <thead>
+        <tr>                    <th></th>
+
+          <th>Nom du fichier</th>
+
+          <th>Similarité</th>
+          <th>État</th>
+          <th>Société</th>
+          <th>Demandeur</th>
+          <th>Commentaire</th>
+          <th>Télécharger</th>
+        </tr>
+      </thead>
+      <tbody>
+  {% for cv in cvs %}
+  <tr data-cv-id="{{ cv.cv_id }}">
+    <!-- cases… -->
+   <td>
+  <input type="checkbox" onchange="openModal('{{ cv.cv_id }}', '{{ cv.societe }}', '{{ cv.personnel }}', '{{ titre_poste }}')" />
+</td>
+
+
+            <td>{{ cv.filename }}</td>
+            <td>{{ cv.similarite_poste|floatformat:2 }}%</td>
+           
+                        <td>à convoquer </td>
+
+            <td>{{ cv.societe }}</td>
+            <td>{{ cv.personnel }}</td>
+            <td>
+              <input type="text" class="form-control form-control-sm" 
+                     value="{{ cv.commentaire|default:'' }}" 
+                     onchange="updateCommentaire('{{ cv.cv_id }}', '{{ cv.societe }}', '{{ cv.personnel }}', '{{ titre_poste }}', this.value)">
+            </td>
+            <td>
+              <a href="{% url 'download_cv' cv.filename %}" class="btn btn-sm btn-primary">Télécharger</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endfor %}
+<!-- Modal -->
+<div class="modal fade" id="entretienModal" tabindex="-1" aria-labelledby="entretienModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="entretienForm" onsubmit="return saveEntretien();">
+        <div class="modal-header">
+          <h5 class="modal-title">Planifier un entretien</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <!-- MODAL BODY -->
+<div class="modal-body">
+  <input type="hidden" id="modal_cv_id">
+  <input type="hidden" id="modal_societe">
+  <input type="hidden" id="modal_personnel">
+  <input type="hidden" id="modal_titre">
+
+  <!-- Entretien RH -->
+  <h6>Entretien RH</h6>
+  <div class="mb-2">
+    <input type="text" class="form-control" id="entretien_rh">
+  </div>
+  <div class="mb-2">
+    <label class="form-label">Date </label>
+    <input type="date" class="form-control" id="date_entretien_rh">
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Heure </label>
+    <input type="time" class="form-control" id="heure_entretien_rh">
+  </div>
+
+  <!-- Entretien Technique -->
+  <h6>Entretien Technique</h6>
+  <div class="mb-2">
+    <input type="text" class="form-control" id="entretien_technique">
+  </div>
+  <div class="mb-2">
+    <label class="form-label">Date </label>
+    <input type="date" class="form-control" id="date_entretien_technique">
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Heure </label>
+    <input type="time" class="form-control" id="heure_entretien_technique">
+  </div>
+  <h6>Entretien </h6>
+<div class="mb-2">
+  <input type="text" class="form-control" id="entretien_manager">
+</div>
+<div class="mb-2">
+  <label class="form-label">Date </label>
+  <input type="date" class="form-control" id="date_entretien_manager">
+</div>
+<div class="mb-3">
+  <label class="form-label">Heure </label>
+  <input type="time" class="form-control" id="heure_entretien_manager">
+</div>
+</div>
+<!-- Entretien Manager -->
+
+
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentCv = {};
+function saveEntretien() {
+    const cvId = document.getElementById("modal_cv_id").value;
+    const titrePoste = document.getElementById("modal_titre").value;
+    const societe = document.getElementById("modal_societe").value;
+    const personnel = document.getElementById("modal_personnel").value;
+
+    const date = document.getElementById("date_entretien_rh").value;
+    const heure = document.getElementById("heure_entretien_rh").value;
+    const commentaire = document.getElementById("entretien_rh").value;
+
+    const entretienTech = document.getElementById("entretien_technique").value;
+    const dateTech = document.getElementById("date_entretien_technique").value;
+    const heureTech = document.getElementById("heure_entretien_technique").value;
+
+    const entretienManager = document.getElementById("entretien_manager").value;
+    const dateManager = document.getElementById("date_entretien_manager").value;
+    const heureManager = document.getElementById("heure_entretien_manager").value;
+
+    fetch("/enregistrer_entretien/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify({
+            cv_id: cvId,
+            titre_poste: titrePoste,
+            societe: societe,
+            personnel: personnel,
+            date_entretien: date,
+            heure_entretien: heure,
+            commentaire: commentaire,
+            entretien_tech: entretienTech,
+            date_entretien_tech: dateTech,
+            heure_entretien_tech: heureTech,
+            entretien_manager: entretienManager,
+            date_entretien_manager: dateManager,
+            heure_entretien_manager: heureManager
+        })
+    })
+    .then(response => {
+        if (response.ok) {
+            location.reload();
+        } else {
+            alert("Erreur lors de l'enregistrement de l'entretien");
+        }
+    });
+
+    return false; // empêcher soumission par défaut
+}
+
+function openModal(cv_id, societe, personnel, titre) {
+  // Remplir les champs cachés de la modale
+  document.getElementById("modal_cv_id").value = cv_id;
+  document.getElementById("modal_societe").value = societe;
+  document.getElementById("modal_personnel").value = personnel;
+  document.getElementById("modal_titre").value = titre;
+
+  // Ouvrir la modale
+  const modalElement = document.getElementById('entretienModal');
+  const modal = new bootstrap.Modal(modalElement);
+  modal.show();
+}
+
+
+
+// Fonction helper pour récupérer le cookie CSRF si besoin
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const csrftoken = getCookie('csrftoken');
+
+
+
+function updateCommentaire(cv_id, societe, personnel, titre, commentaire) {
+  fetch('/update_commentaire/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+      // 'X-CSRFToken': '{{ csrf_token }}' ← supprime cette ligne si @csrf_exempt
+    },
+    body: JSON.stringify({
+      cv_id: cv_id,
+      societe: societe,
+      personnel: personnel,
+      titre: titre,
+      commentaire: commentaire
+    })
+  }).then(response => {
+    if (!response.ok) {
+      alert("Erreur lors de la mise à jour du commentaire.");
+    }
+  });
+}
+</script>
+
+<style>
+  .dropdown-wrapper {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+</style>
+{% endblock %}

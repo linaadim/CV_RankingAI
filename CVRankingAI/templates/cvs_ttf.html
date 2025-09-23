@@ -1,0 +1,76 @@
+{% extends "home.html" %}
+{% block content %}
+<div class="container mt-4">
+  <table class="table table-bordered table-striped">
+    <thead>
+    <tr>
+      <th>Nom</th>
+      <th>Division/DPT</th>
+      <th>Date demande recrutement</th>
+      <th>Date acceptation de l'offre</th>
+      <th>TTF (jours)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for cv in cvs %}
+      <tr data-cv-id="{{ cv.cv_id }}">
+        <td>{{ cv.nom }}</td>
+        <td>{{ cv.division }}</td>
+        <td>
+          {% if cv.editable %}
+            <input type="date" class="date-input" name="info1" value="{{ cv.info1 }}">
+          {% else %}
+            {{ cv.info1 }}
+          {% endif %}
+        </td>
+        <td>
+          {% if cv.editable %}
+            <input type="date" class="date-input" name="info2" value="{{ cv.info2 }}">
+          {% else %}
+            {{ cv.info2 }}
+          {% endif %}
+        </td>
+        <td class="ttf-cell">{{ cv.ttf }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+  </table>
+</div>
+<script>
+document.querySelectorAll(".date-input").forEach(input => {
+  input.addEventListener("change", function() {
+    const row = this.closest("tr");
+    const cvId = row.dataset.cvId;
+    const info1 = row.querySelector('input[name="info1"]').value;
+    const info2 = row.querySelector('input[name="info2"]').value;
+
+    fetch("{% url 'cvs_ttf_view' %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": "{{ csrf_token }}"
+      },
+      body: new URLSearchParams({
+        cv_id: cvId,
+        info1: info1,
+        info2: info2,
+      })
+    })
+    .then(response => {
+      if (!response.ok) throw new Error("Erreur serveur");
+      return response.text();  // Comme on fait redirect, tu peux aussi retourner JSON, je t'explique après
+    })
+    .then(() => {
+      // Calculer TTF localement pour l'afficher vite (optionnel)
+      if(info1 && info2){
+        const d1 = new Date(info1);
+        const d2 = new Date(info2);
+        const diffDays = Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+        row.querySelector(".ttf-cell").textContent = diffDays;
+      }
+    })
+    .catch(e => alert("Erreur lors de l'enregistrement : " + e.message));
+  });
+});
+</script>
+{% endblock %}

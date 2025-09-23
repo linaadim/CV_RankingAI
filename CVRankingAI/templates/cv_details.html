@@ -1,0 +1,24 @@
+{% extends 'home.html' %}
+{% block content %}
+
+<div style="margin: 40px auto; max-width: 800px; font-family: Arial, sans-serif;">
+    <h2 style="color: #007bff;">Détails du CV</h2>
+
+    <p><strong>Nom :</strong> {{ cv.Nom }}</p>
+    <p><strong>Email candidat :</strong> {{ cv.email_candidat }}</p>
+    <p><strong>Téléphone :</strong> {{ cv.Téléphone }}</p>
+    <p><strong>Adresse :</strong> {{ cv.adresse|default:"Non disponible" }}</p>
+    <p><strong>Poste visé :</strong> {{ cv.poste_vise|default:"Non disponible" }}</p>
+    <p><strong>Durée totale d'expérience :</strong> {{ cv.duree_totale_experience|default:"Non disponible" }}</p>
+    <p><strong>Compétences techniques :</strong> {{ cv.competences_techniques|default:"Non disponible" }}</p>
+    <p><strong>Langues :</strong> {{ cv.langues|default:"Non disponible" }}</p>
+    <p><strong>Certificats :</strong> {{ cv.certificats|default:"Non disponible" }}</p>
+    <p><strong>Formations :</strong> {{ cv.formations|default:"Non disponible" }}</p>
+    <p><strong>Expérience professionnelle :</strong> {{ cv.experience_professionnelle|default:"Non disponible" }}</p>
+
+    <br>
+    <a href="{% url 'cv' %}" style="display: inline-block; padding: 10px 20px; background-color: #007bff;
+       color: white; text-decoration: none; border-radius: 5px;">Retour à la liste</a>
+</div>
+
+{% endblock %}

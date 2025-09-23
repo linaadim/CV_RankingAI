@@ -1,0 +1,537 @@
+{% extends "home.html" %}
+{% block content1 %}
+{% endblock %}
+{% block content %}
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 50px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: center;
+        }
+        select, textarea, input[type="date"] {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+<div style="overflow-x:auto;">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Nom complet</th>
+                <th>Société</th>
+                <th>Type de recrutement</th>
+                <th>Nature du recrutement</th>
+                <th>Type de contrat</th>
+                <th>Division/DPT</th>
+                <th>Candidat validé</th>
+                <th>Avancement</th>
+                <th>Date prise de fonction</th>
+                <th>Salaire</th>
+                <th>Commentaire</th>
+            </tr>
+        </thead>
+        <tbody>
+
+{% for cv in cvs %}
+
+  <td>
+     {{ cv.nom }}
+</td>
+
+    <td>{{ cv.societe }}</td>
+    <td>
+        <select name="type_recrutement" class="auto-save">
+            <option value="Interne" {% if cv.type_recrutement == "Interne" %}selected{% endif %}>Interne</option>
+            <option value="Externe" {% if cv.type_recrutement == "Externe" %}selected{% endif %}>Externe</option>
+        </select>
+    </td>
+
+    <td>
+        <select name="nature_recrutement" class="auto-save">
+            <option value="Permanent" {% if cv.nature_recrutement == "Permanent" %}selected{% endif %}>Planifier</option>
+            <option value="Temporaire" {% if cv.nature_recrutement == "Temporaire" %}selected{% endif %}>non Planifier</option>
+        </select>
+    </td>
+
+
+    <td>
+        <select name="type_contrat" class="auto-save">
+            <option value="CDI" {% if cv.type_contrat == "CDI" %}selected{% endif %}>CDI</option>
+            <option value="CDD" {% if cv.type_contrat == "CDD" %}selected{% endif %}>CDD</option>
+            <option value="Stage" {% if cv.type_contrat == "Stage" %}selected{% endif %}>Anapec</option>
+        </select>
+    </td>
+
+  
+
+    <td>
+        <select name="division_dpt" class="auto-save">
+            <option value="RH" {% if cv.division_dpt == "RH" %}selected{% endif %}>RH</option>
+            <option value="FIN" {% if cv.division_dpt == "FIN" %}selected{% endif %}>FIN</option>
+
+            <option value="IT" {% if cv.division_dpt == "IT" %}selected{% endif %}>IT</option>
+            <option value="INF" {% if cv.division_dpt == "INF" %}selected{% endif %}>INF</option>
+            <option value="COM" {% if cv.division_dpt == "COM" %}selected{% endif %}>COM</option>
+            <option value="LOG" {% if cv.division_dpt == "LOG" %}selected{% endif %}>LOG</option>
+
+            <option value="MED" {% if cv.division_dpt == "MED" %}selected{% endif %}>MED</option>
+            <option value="TECH" {% if cv.division_dpt == "TECH" %}selected{% endif %}>TECH</option>
+        </select>
+    </td>
+
+    <td>
+        <select name="candidat_valide" class="auto-save">
+            <option value="Oui" {% if cv.candidat_valide == "Oui" %}selected{% endif %}>Oui</option>
+            <option value="Non" {% if cv.candidat_valide == "Non" %}selected{% endif %}>Non</option>
+        </select>
+    </td>
+
+    <td>
+        <select name="avancement_recrutement" class="auto-save">
+            <option value="Entretien réalisé" {% if cv.avancement_recrutement == "Entretien réalisé" %}selected{% endif %}>Entretien réalisé</option>
+            <option value="Contrat signé" {% if cv.avancement_recrutement == "Contrat signé" %}selected{% endif %}>Contrat signé</option>
+            <option value="En attente" {% if cv.avancement_recrutement == "En attente" %}selected{% endif %}>En attente</option>
+        </select>
+
+    </td>
+
+   
+
+    <td>
+        <input type="date" name="date_demarrage" class="auto-save" value="{{ cv.date_demarrage|date:'Y-m-d' }}">
+    </td>
+<td style="min-width: 120px;">
+  <input type="number"
+         name="salaire"
+         class="auto-save"
+         placeholder="Salaire"
+         min="0"
+         step="100"
+         style="width: 100%; font-size: 13px; padding: 6px;"
+         value="{{ cv.salaire|default:'' }}">
+</td>
+
+
+
+    <td>
+        <textarea name="commentaire" rows="2" class="auto-save">{{ cv.commentaire }}</textarea>
+    </td>
+</tr>
+
+{% endfor %}
+        </tbody>
+    </table>  </div>
+
+    <script>
+document.addEventListener("DOMContentLoaded", function () {
+    const autoSaveFields = document.querySelectorAll(".auto-save");
+
+    autoSaveFields.forEach(function (field) {
+        field.addEventListener("change", function () {
+            const row = field.closest("tr");
+            const data = {
+                cv_id: row.dataset.cvId,
+                societe: row.dataset.societe,
+            };
+
+            // Collecter toutes les valeurs de la ligne
+            row.querySelectorAll("select, textarea, input").forEach(function (input) {
+                data[input.name] = input.value;
+            });
+
+            fetch("{% url 'enregistrer_suivi' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                console.log("Résultat:", result);
+                if (result.status !== "success") {
+                }
+            })
+            .catch(error => {
+                console.error("Erreur fetch:", error);
+            });
+        });
+    });
+});
+</script>
+
+
+    <style>
+        td, th {
+    white-space: nowrap;
+}
+table {
+    table-layout: auto; /* ou 'fixed' si tu veux forcer toutes les colonnes à avoir la même largeur */
+}
+td textarea, td select {
+    min-width: 100px;
+    font-size: 12px;
+}
+
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 50px;
+    }
+
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: center;
+    }
+
+    select, textarea, input[type="date"] {
+        width: 100%;
+        padding: 4px;
+        border: 1px solid #aaa;
+        border-radius: 5px;
+        background-color: #fdfdfd;
+        font-size: 14px;
+    }
+
+    select:focus, textarea:focus, input[type="date"]:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    button {
+        padding: 6px 10px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #0056b3;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+</style> <br><br><br>
+<button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#addCVModal">
+  Ajouter  
+</button>
+<div class="modal fade" id="addCVModal" tabindex="-1" aria-labelledby="addCVModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <form id="manualCVForm">
+          <div class="row">
+            <div class="col-md-6">
+  <label> Nom complet  </label>
+  <input type="text" name="nom" class="form-control" required>
+</div>
+
+            <div class="col-md-6">
+              <label> Société </label>
+                <select name="societe" >
+            <option value="T2S">T2S</option>
+            <option value="IM Alliance" >IM Alliance</option>
+                        <option value="Cyclopharma" > Cyclopharma</option>
+            <option value="Binarios"> Binarios</option>
+                        <option value="T2S Holding" > T2S Holding</option>
+
+
+        </select>            </div>
+            <div class="col-md-6">
+              <label> Type de recrutement </label>
+<select name="type_recrutement" >
+            <option value="Interne" >Interne</option>
+            <option value="Externe">Externe</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Nature de recrutement </label>
+ <select name="nature_recrutement" >
+            <option value="Permanent" >Planifier</option>
+            <option value="Temporaire">non Planifier</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Catégorie </label>
+ <select name="categorie" >
+            <option value="Cadre">Cadre</option>
+            <option value="Agent de maîtrise" >Agent de maîtrise</option>
+            <option value="Employé">Employé</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Type de contrat </label>
+<select name="type_contrat" >
+            <option value="CDI" >CDI</option>
+            <option value="CDD" >CDD</option>
+            <option value="Stage" >Anapec</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Fonction </label>
+<select name="fonction" >
+            <option value="Développeur" >Développeur</option>
+            <option value="Chef de projet" >Chef de projet</option>
+            <option value="Analyste">Analyste</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Division / DPT </label>
+ <select name="division_dpt" >
+            <option value="Informatique" >division1</option>
+            <option value="RH" >division2</option>
+            <option value="Finance" >division3</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Candidat validé </label>
+<select name="candidat_valide" >
+            <option value="Oui">Oui</option>
+            <option value="Non" >Non</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Avancement du recrutement </label>
+<select name="avancement_recrutement" >
+            <option value="Entretien réalisé" >Entretien réalisé</option>
+            <option value="Contrat signé" >Contrat signé</option>
+            <option value="En attente" >En attente</option>
+        </select>            </div>
+            <div class="col-md-6 mt-2">
+              <label> Date de démarrage </label>
+              <input type="date" class="form-control" name="date_demarrage">
+            </div>
+            <div class="col-md-6 mt-2">
+              <label> Salaire </label>
+  <input type="number" id="salaire" name="salaire" class="form-control salaire" placeholder="Entrez le salaire" min="0" step="100">
+            </div><style>
+
+ input.salaire {
+  width: 100% !important;
+  font-size: 14px;
+  padding: 6px;
+  box-sizing: border-box; 
+}
+
+
+</style>
+
+            <div class="col-md-12 mt-2">
+              <label> Commentaire </label>
+              <textarea class="form-control" name="commentaire"></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal" id="saveManualCV">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>document.getElementById("saveManualCV").addEventListener("click", function () {
+    const form = document.getElementById("manualCVForm");
+    const formData = new FormData(form);
+    const data = {};
+
+    formData.forEach((value, key) => {
+        data[key] = value;
+    });
+
+    // Générer un cv_id unique
+    data["cv_id"] = "cv_" + Date.now();
+
+    fetch("{% url 'enregistrer_suivi' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(result => {
+        if (result.status === "success") {
+            // Fermer la modale
+            const modalElement = document.getElementById('addCVModal');
+            let modalInstance = bootstrap.Modal.getInstance(modalElement);
+            if (!modalInstance) {
+                modalInstance = new bootstrap.Modal(modalElement);
+            }
+            modalInstance.hide();
+
+            // Recharger la table complète avec toutes les données
+            rafraichirTable();
+
+            alert("CV ajouté avec succès !");
+        } else {
+        }
+    })
+    .catch(error => {
+        console.error("Erreur:", error);
+    });
+});
+
+function rafraichirTable() {
+    fetch("{% url 'api_suivi_cvs' %}")
+        .then(res => res.json())
+        .then(data => {
+            const cvs = data.cvs;
+            const tbody = document.querySelector("table tbody");
+            tbody.innerHTML = ""; // vide la table
+
+            cvs.forEach(cv => {
+                const tr = document.createElement("tr");
+                tr.dataset.cvId = cv.cv_id;  
+                tr.dataset.nom = cv.nom;      
+
+
+
+                tr.dataset.societe = cv.societe;
+
+                tr.innerHTML = `
+
+                    <td>${cv.nom || ''}</td>
+                    <td>${cv.societe || ''}</td>
+                    <td>
+                      <select name="type_recrutement" class="auto-save">
+                        <option value="Interne" ${cv.type_recrutement === "Interne" ? "selected" : ""}>Interne</option>
+                        <option value="Externe" ${cv.type_recrutement === "Externe" ? "selected" : ""}>Externe</option>
+                      </select>
+                    </td>
+                    <td>
+                      <select name="nature_recrutement" class="auto-save">
+                        <option value="Permanent" ${cv.nature_recrutement === "Permanent" ? "selected" : ""}>Planifier</option>
+                        <option value="Temporaire" ${cv.nature_recrutement === "Temporaire" ? "selected" : ""}>non Planifier</option>
+                      </select>
+                    </td>
+                  
+                    <td>
+                      <select name="type_contrat" class="auto-save">
+                        <option value="CDI" ${cv.type_contrat === "CDI" ? "selected" : ""}>CDI</option>
+                        <option value="CDD" ${cv.type_contrat === "CDD" ? "selected" : ""}>CDD</option>
+                        <option value="Stage" ${cv.type_contrat === "Stage" ? "selected" : ""}>Anapec</option>
+                      </select>
+                    </td>
+                   
+                    <td>
+                      <select name="division_dpt" class="auto-save">
+                        <option value="RH" ${cv.division_dpt === "RH" ? "selected" : ""}>Ressources Humaines</option>
+                        <option value="FIN" ${cv.division_dpt === "FIN" ? "selected" : ""}>	Finance</option>
+                        <option value="IT" ${cv.division_dpt === "IT" ? "selected" : ""}>	Informatique</option>
+                                                <option value="INF" ${cv.division_dpt === "INF" ? "selected" : ""}>	Infrastructure</option>
+                        <option value="COM" ${cv.division_dpt === "COM" ? "selected" : ""}>Commercial </option>
+                        <option value="LOG" ${cv.division_dpt === "LOG" ? "selected" : ""}>Logistique </option>
+                        <option value="MED" ${cv.division_dpt === "MED" ? "selected" : ""}>	Affaires médicales</option>
+                        <option value="TECH" ${cv.division_dpt === "TECH" ? "selected" : ""}>Support technique</option>
+
+                      </select>
+                    </td>
+                    <td>
+                      <select name="candidat_valide" class="auto-save">
+                        <option value="Oui" ${cv.candidat_valide === "Oui" ? "selected" : ""}>Oui</option>
+                        <option value="Non" ${cv.candidat_valide === "Non" ? "selected" : ""}>Non</option>
+                      </select>
+                    </td>
+                    <td>
+                      <select name="avancement_recrutement" class="auto-save">
+                        <option value="Entretien réalisé" ${cv.avancement_recrutement === "Entretien réalisé" ? "selected" : ""}>Entretien réalisé</option>
+                        <option value="Contrat signé" ${cv.avancement_recrutement === "Contrat signé" ? "selected" : ""}>Contrat signé</option>
+                        <option value="En attente" ${cv.avancement_recrutement === "En attente" ? "selected" : ""}>En attente</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input type="date" name="date_demarrage" class="auto-save" value="${cv.date_demarrage ? cv.date_demarrage.split('T')[0] : ''}">
+                    </td>
+                    <td>
+                      <input type="number" name="salaire" class="auto-save" value="${cv.salaire || ''}" min="0" step="100" style="width:100%;font-size:13px;padding:6px;">
+                    </td>
+                    <td>
+                      <textarea name="commentaire" class="auto-save" rows="2">${cv.commentaire || ''}</textarea>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Réattacher les événements auto-save sur les nouveaux éléments
+            attacherAutoSave();
+        })
+        .catch(error => {
+        });
+}
+
+function attacherAutoSave() {
+    const autoSaveFields = document.querySelectorAll(".auto-save");
+
+    autoSaveFields.forEach(field => {
+        field.removeEventListener("change", autoSaveHandler); // éviter les doublons
+        field.addEventListener("change", autoSaveHandler);
+    });
+}
+
+function autoSaveHandler(event) {
+    const field = event.target;
+    const row = field.closest("tr");
+    const data = {
+        cv_id: row.dataset.cvId,
+        societe: row.dataset.societe,
+        nom: row.dataset.nom,  // si tu en as besoin
+
+    };
+
+    row.querySelectorAll("select, textarea, input").forEach(input => {
+        data[input.name] = input.value;
+    });
+
+    fetch("{% url 'enregistrer_suivi' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.status !== "success") {
+        }
+    })
+    .catch(error => {
+    });
+}
+
+// Appel initial pour charger la table
+document.addEventListener("DOMContentLoaded", function () {
+    rafraichirTable();
+
+    // Lier auto-save (utile si tu as déjà des champs sur la page)
+    attacherAutoSave();
+});
+</script>
+</body>
+</html>
+{% endblock %}

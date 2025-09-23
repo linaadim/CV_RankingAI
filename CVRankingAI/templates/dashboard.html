@@ -1,0 +1,87 @@
+{% extends "home.html" %}
+{% block content %}
+<head>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <meta charset="utf-8">
+</head>
+<!--<form method="get" id="filterForm">
+  <div class="form-group">
+    <label for="start_date">Date de début:</label>
+    <input type="date" name="start_date" id="start_date" value="{{ request.GET.start_date }}">
+  </div>
+  <div class="form-group">
+    <label for="end_date">Date de fin:</label>
+    <input type="date" name="end_date" id="end_date" value="{{ request.GET.end_date }}">
+  </div>
+  <button type="submit">Filtrer</button>
+</form>
+-->
+
+<style>
+  #filterForm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: flex-end;
+    background-color: #f9f9f9;
+    padding: 15px 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    max-width: 600px;
+    margin: 20px auto;
+  }
+  #filterForm .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+  #filterForm label {
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #333;
+  }
+  #filterForm input[type="date"] {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  #filterForm button {
+    padding: 8px 16px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 14px;
+  }
+  #filterForm button:hover {
+    background-color: #0056b3;
+  }
+</style>
+<div id="graph1b"></div>
+
+<div id="graph2b"></div>
+<div id="graph5b"></div>
+<div id="graph7b"></div>
+<div id="graph8b"></div>
+<!--<div id="graph9b"></div>-->
+
+<script>
+    function renderGraph(id, graphJson) {
+        try {
+            const fig = JSON.parse(graphJson);
+            Plotly.newPlot(id, fig.data, fig.layout);
+        } catch (e) {
+            console.warn(`Erreur affichage ${id}:`, e);
+        }
+    }
+    renderGraph("graph1b", '{{ graph1b|escapejs }}');
+    renderGraph("graph2b", '{{ graph2b|escapejs }}');
+    renderGraph("graph5b", '{{ graph5b|escapejs }}');
+    renderGraph("graph7b", '{{ graph7b|escapejs }}');
+    renderGraph("graph8b", '{{ graph8b|escapejs }}');
+
+
+</script>
+{% endblock %}

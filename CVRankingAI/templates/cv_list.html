@@ -1,0 +1,212 @@
+{% extends 'home.html' %}
+{% block content1 %}
+<!--<form method="get" class="dropdown-wrapper">
+  <select id="categorySelect" name="category" onchange="this.form.submit()">
+    <option value="">filter par catégorie</option>
+    {% for cat in categories %}
+      <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+    {% endfor %}
+  </select>
+</form>-->
+<style>
+  .dropdown-wrapper {
+    width: 200px; /* taille plus petite */
+    margin: 20px 0 20px 0; /* collé à gauche */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .dropdown-wrapper label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    color: #333;
+  }
+
+  .dropdown-wrapper select {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    cursor: pointer;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .dropdown-wrapper select:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.5);
+  }
+
+</style>
+    {% endblock %}
+
+
+
+
+
+
+{% block content %}   
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <button class="sync-button" onclick="window.location.reload();">Synchroniser</button>
+    <span class="last-run">Dernière synchro : {{ last_run }}</span>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>Nom du fichier</th>
+            <th>Email Candidat</th>
+            <th>Téléphone</th>
+            <th>Nom</th>
+            <th>Email Reçu Par</th>
+            <th>Date</th>
+           <!-- <th>Catégorie</th>-->
+            <th>Actions</th>
+            <th>Détails</th>
+
+        </tr>
+    </thead>
+    <tbody>
+        {% for cv in cvs %}
+        <tr>
+            <td>{{ cv.filename }}</td>
+            <td>{{ cv.email_candidat }}</td>
+            <td>{{ cv.Téléphone }}</td>
+            <td>{{ cv.Nom }}</td>
+            <td>{{ cv.email_recu_par }}</td>
+            <td>{{ cv.date }}</td>
+           <!---<td>{{ cv.categorie }}</td>-->
+            <td><a href="{% url 'download_cv' cv.filename %}"> Télécharger</a></td>
+            <td><a href="{% url 'cv_details' cv.filename %}">Détails</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<!-- Pagination -->
+{% if cvs.paginator.num_pages > 1 %}
+<div class="pagination">
+    <span class="step-links">
+        {% if cvs.has_previous %}
+            <a href="?page=1">&laquo; Première</a>
+            <a href="?page={{ cvs.previous_page_number }}">Précédente</a>
+        {% endif %}
+
+        <span class="current">
+            Page {{ cvs.number }} sur {{ cvs.paginator.num_pages }}
+        </span>
+
+        {% if cvs.has_next %}
+            <a href="?page={{ cvs.next_page_number }}">Suivante</a>
+            <a href="?page={{ cvs.paginator.num_pages }}">Dernière &raquo;</a>
+        {% endif %}
+    </span>
+</div>
+{% endif %}
+<!-- Modale -->
+<div id="cvModal" style="display:none; position: fixed; top: 30%; left: 50%; transform: translate(-50%, -30%);
+    background-color: white; border: 2px solid #333; padding: 20px; z-index: 1000; box-shadow: 0 0 15px rgba(0,0,0,0.5); border-radius: 10px; max-height: 60vh; overflow-y: auto;">
+    <p id="cvMessage" style="margin-bottom: 15px;"></p>
+    {% if new_cvs %}
+        <ul>
+            {% for cv in new_cvs %}
+                <li>{{ cv.filename }} recu par  {{ cv.email_recu_par }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <button onclick="closeModal()" style="padding: 6px 15px;">Fermer</button>
+</div>
+
+<script>
+    function closeModal() {
+        document.getElementById('cvModal').style.display = 'none';
+    }
+    window.onload = function () { const newCvsCount={{new_cvs_count|default:"0"}};
+        if (newCvsCount > 0) {
+            document.getElementById('cvMessage').innerText = `${newCvsCount} nouveau(x) CV reçu(s) !`;
+            document.getElementById('cvModal').style.display = 'block';
+        }
+    }
+</script>
+
+<style>
+    html, body {
+    overflow: hidden;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+#wrapper {
+    height: 100vh;
+    overflow-y: auto;
+}
+
+    h1 {
+        color: #007bff;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        background-color: white;
+    }
+    th, td {
+        border: 1px solid #007bff;
+        padding: 10px;
+        text-align: left;
+    }
+    th {
+        background-color: #007bff;
+        color: white;
+    }
+    a {
+        color: #007bff;
+        text-decoration: none;
+    }
+    a:hover {
+        text-decoration: underline;
+    }
+    .last-run {
+        font-size: 0.9em;
+        color: #555;
+    }
+    .sync-button {
+        background-color: #28a745;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 5px;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+    .sync-button:hover {
+        background-color: #218838;
+        transform: scale(1.05);
+    }
+    .sync-button:active {
+        background-color: #1e7e34;
+        transform: scale(1);
+    }
+    .pagination {
+        margin-top: 20px;
+        text-align: center;
+    }
+    .pagination a {
+        margin: 0 5px;
+        text-decoration: none;
+        padding: 6px 12px;
+        border: 1px solid #007bff;
+        border-radius: 4px;
+        color: #007bff;
+    }
+    .pagination .current {
+        margin: 0 5px;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
